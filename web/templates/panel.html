@@ -1,0 +1,97 @@
+{{define "contenido"}}
+{{$p := .D.P}}
+<div class="rejilla dos">
+  <section class="tarjeta">
+    <div class="cifra principal-cifra {{if neg $p.Caja}}negativa{{end}}">
+      <span>Caja oficial (efectivo real en bancos)</span>
+      <strong>{{cop $p.Caja}}</strong>
+      <small>Entradas {{cop $p.Entradas}} · Salidas {{cop $p.Salidas}}</small>
+    </div>
+    <div class="bloque">
+      <dl class="lineas">
+        <div><dt>Suma de los bolsillos (control)</dt><dd>{{cop $p.SumaBolsillos}}</dd></div>
+        <div><dt>Diferencia entre las dos cifras</dt><dd class="{{if gt (abs $p.Diferencia) 0.5}}mal{{else}}bien{{end}}">{{cop $p.Diferencia}}</dd></div>
+      </dl>
+      <p class="nota">La cifra oficial se calcula con todos los movimientos registrados. La suma de bolsillos es solo un control: si la diferencia no es cero, hay movimientos antiguos por revisar.</p>
+    </div>
+  </section>
+  <section class="tarjeta">
+    <h3>Detalle del flujo de caja</h3>
+    <dl class="lineas">
+      <div><dt>Capital inicial</dt><dd>{{cop $p.CapitalInicial}}</dd></div>
+      <div><dt>Ingreso total</dt><dd>{{cop $p.RecaudoTotal}}</dd></div>
+      <div><dt>Compras con capital inicial</dt><dd>−{{cop $p.ComprasCapIni}}</dd></div>
+      <div><dt>Recompras</dt><dd>−{{cop $p.Recompras}}</dd></div>
+      <div><dt>Gastos operativos (fijos, socios y cadenas)</dt><dd>−{{cop $p.GastosOperativos}}</dd></div>
+      <div><dt>Comisiones pagadas</dt><dd>−{{cop $p.ComisionesPagas}}</dd></div>
+      <div class="total"><dt>Resultado</dt><dd class="{{if neg $p.Caja}}mal{{end}}">{{cop $p.Caja}}</dd></div>
+    </dl>
+  </section>
+</div>
+
+<section class="tarjeta">
+  <h3>Ganancia sobre mi inversión inicial</h3>
+  <div class="rejilla">
+    <div class="cifra {{if neg $p.Ganancia}}negativa{{else}}positiva{{end}}"><span>Ganancia acumulada</span><strong>{{cop $p.Ganancia}}</strong><small>Patrimonio de hoy menos los {{cop $p.CapitalInicial}} iniciales</small></div>
+    <div class="cifra"><span>Rendimiento</span><strong>{{pct $p.Rendimiento}}</strong><small>Ganancia dividida entre la inversión inicial</small></div>
+    <div class="cifra"><span>Veces que ha rotado el capital</span><strong>{{dec $p.VecesRotado}}</strong><small>{{cop $p.TotalFinanciado}} financiados en total</small></div>
+  </div>
+  <dl class="lineas">
+    <div><dt>En caja</dt><dd>{{cop $p.Caja}}</dd></div>
+    <div><dt>En bodega (inventario al costo)</dt><dd>{{cop $p.Bodega}}</dd></div>
+    <div><dt>En la calle (cartera por cobrar)</dt><dd>{{cop $p.Cartera}}</dd></div>
+    <div><dt>Ahorro en cadenas</dt><dd>{{cop $p.AhorroCadenas}}</dd></div>
+    <div><dt>Deudas (socios y comisiones por pagar)</dt><dd>−{{cop $p.Pasivos}}</dd></div>
+    <div class="total"><dt>Patrimonio neto</dt><dd>{{cop $p.Patrimonio}}</dd></div>
+  </dl>
+</section>
+
+<div class="rejilla">
+  <section class="tarjeta"><div class="cifra"><span>Ingresos cartera DaTo</span><strong>{{cop $p.RecaudoDaTo}}</strong><small>Abonos, cuotas mensuales y retomas.</small></div></section>
+  <section class="tarjeta"><div class="cifra"><span>Ingresos de fondos externos</span><strong>{{cop $p.RecaudoFondo}}</strong><small>Desembolsos por venta de cartera.</small></div></section>
+  <section class="tarjeta"><div class="cifra {{if pos $p.PorEntregarFondo}}negativa{{end}}"><span>Por entregar al fondo</span><strong>{{cop $p.PorEntregarFondo}}</strong><small>Cuotas recibidas de créditos del fondo que aún no se le han entregado.</small></div></section>
+  <section class="tarjeta"><div class="cifra {{if gt $p.CreditosEnMora 0}}negativa{{end}}"><span>Créditos en mora</span><strong>{{$p.CreditosEnMora}} de {{$p.CreditosActivos}}</strong><small>Con una cuota vencida sin pagar.</small></div></section>
+</div>
+
+<section class="tarjeta">
+  <h3>Estado de resultados de la operación propia</h3>
+  <p class="tenue">Rentabilidad y gastos de DaTo. No incluye las ventas al fondo.</p>
+  <div class="rejilla dos">
+    <div>
+      <div class="cifra"><span>Ganancia bruta</span><strong>{{cop $p.GananciaBruta}}</strong></div>
+      <dl class="lineas">
+        <div><dt>Utilidad comercial (equipos propios)</dt><dd>{{cop $p.MargenComercial}}</dd></div>
+        <div><dt>Utilidad financiera (intereses propios)</dt><dd>{{cop $p.MargenIntereses}}</dd></div>
+      </dl>
+    </div>
+    <div>
+      <div class="cifra {{if neg $p.UtilidadNeta}}negativa{{end}}"><span>Utilidad neta</span><strong>{{cop $p.UtilidadNeta}}</strong></div>
+      <dl class="lineas">
+        <div><dt>Gastos fijos</dt><dd>−{{cop $p.GastosFijos}}</dd></div>
+        <div><dt>Comisiones de ventas</dt><dd>−{{cop $p.ComisionesPagas}}</dd></div>
+        <div><dt>Costo de fondeo (intereses a socios)</dt><dd>−{{cop $p.CostoFondeo}}</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<div class="encabezado-seccion">
+  <h2>Evolución</h2>
+  <form method="get" action="/panel" class="ui form">
+    <label for="anio" class="tenue">Año </label>
+    <select id="anio" name="anio" data-autoenviar>
+      {{range .D.Anios}}<option value="{{.}}" {{if eq . $.D.Anio}}selected{{end}}>{{.}}</option>{{end}}
+    </select>
+  </form>
+</div>
+<div class="rejilla dos">
+  <section class="tarjeta"><h3>Dinero recaudado por mes (solo DaTo)</h3><div class="grafica"><canvas data-grafica="recaudo" data-tipo="barras" data-etiqueta="Recaudado"></canvas></div></section>
+  <section class="tarjeta"><h3>Proyección de cobro (cartera DaTo)</h3><div class="grafica"><canvas data-grafica="proyeccion" data-tipo="linea" data-etiqueta="Esperado"></canvas></div></section>
+  <section class="tarjeta ancho-2"><h3>Patrimonio mes a mes</h3><div class="grafica"><canvas data-grafica="patrimonio" data-tipo="linea" data-etiqueta="Patrimonio"></canvas></div><p class="nota">Se guarda una foto del patrimonio cada día que alguien abre el Panel. La historia empieza el día en que se estrena esta versión.</p></section>
+</div>
+<script type="application/json" id="series">{{.D.Series}}</script>
+{{end}}
+{{define "scripts"}}
+<script src="/static/vendor/chartjs/chart.umd.min.js"></script>
+<script src="/static/js/paginas.js?v={{.Version}}"></script>
+{{end}}

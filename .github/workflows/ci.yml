@@ -1,0 +1,40 @@
+name: Pruebas
+on:
+  pull_request:
+    paths: ["**.go", "go.mod", "go.sum", "web/**", "sql/**", "tests/**", ".github/workflows/ci.yml"]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: solo-para-ci
+          MARIADB_DATABASE: dato_test
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      DATO_TEST_DB_NAME: dato_test
+      DATO_TEST_DB_HOST: 127.0.0.1
+      DATO_TEST_DB_PORT: "3306"
+      DATO_TEST_DB_USER: root
+      DATO_TEST_DB_PASSWORD: solo-para-ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Formato
+        run: test -z "$(gofmt -l cmd internal web)"
+      - name: Revisión estática
+        run: go vet ./...
+      - name: Pruebas (paridad, integración y HTTP)
+        run: go test -p 1 ./...
+      - name: Compilar para el servidor
+        run: CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -o /tmp/dato ./cmd/dato

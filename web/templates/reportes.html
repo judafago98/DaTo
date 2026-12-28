@@ -1,0 +1,100 @@
+{{define "contenido"}}
+{{$b := .D.B}}{{$p := .D.P}}
+<div class="ui secondary pointing menu pestanas">
+  <a class="item active" data-tab="balance">Balance general</a>
+  <a class="item" data-tab="dian">Radar fiscal (DIAN)</a>
+  <a class="item" data-tab="roi">ROI por inversor</a>
+  <a class="item" data-tab="libro">Libro diario</a>
+</div>
+
+<div class="ui tab active" data-tab="balance">
+  <div class="ui info message">
+    Este balance usa el <b>método de Reportes</b>, distinto al del Panel. Su efectivo ({{cop $b.Liquidez}}) no es la caja oficial: la cifra oficial es la del Panel, <b>{{cop $p.Caja}}</b>.
+    La diferencia viene de que aquí se restan también las comisiones que aún no se han pagado y los rendimientos a socios como gasto, y no se cuentan los desembolsos del fondo externo.
+  </div>
+  <section class="tarjeta centrado">
+    <div class="cifra principal-cifra"><span>Patrimonio neto (método de Reportes)</span><strong>{{cop $b.Patrimonio}}</strong><small>Con el método del Panel: {{cop $p.Patrimonio}}</small></div>
+  </section>
+  <div class="rejilla">
+    <section class="tarjeta">
+      <h3>Activos</h3>
+      <dl class="lineas">
+        <div><dt>Efectivo líquido</dt><dd class="{{if neg $b.Liquidez}}mal{{end}}">{{cop $b.Liquidez}}</dd></div>
+        <div><dt>Inventario en bodega</dt><dd>{{cop $b.Bodega}}</dd></div>
+        <div><dt>Saldo operativo (efectivo más bodega)</dt><dd>{{cop $b.SaldoOperativo}}</dd></div>
+        <div><dt>Cartera en calle (de DaTo)</dt><dd>{{cop $b.Cartera}}</dd></div>
+        <div class="total"><dt>Total activos</dt><dd>{{cop $b.Activos}}</dd></div>
+      </dl>
+    </section>
+    <section class="tarjeta">
+      <h3>Pasivos</h3>
+      <dl class="lineas">
+        <div><dt>Deudas a inversores</dt><dd>{{cop $b.PasivoFondeo}}</dd></div>
+        <div><dt>Comisiones por pagar</dt><dd>{{cop $b.PasivoGastos}}</dd></div>
+        <div class="total"><dt>Total pasivos</dt><dd>{{cop $b.Pasivos}}</dd></div>
+      </dl>
+    </section>
+    <section class="tarjeta">
+      <h3>Patrimonio</h3>
+      <dl class="lineas">
+        <div><dt>Capital inicial</dt><dd>{{cop $b.CapitalInicial}}</dd></div>
+        <div><dt>Utilidad retenida</dt><dd class="{{if neg $b.Utilidad}}mal{{end}}">{{cop $b.Utilidad}}</dd></div>
+        <div class="total"><dt>Total patrimonio</dt><dd>{{cop $b.Patrimonio}}</dd></div>
+      </dl>
+    </section>
+  </div>
+</div>
+
+<div class="ui tab" data-tab="dian">
+  <div class="encabezado-seccion">
+    <h2>Dinero que entró a cada cuenta en {{.D.Anio}}</h2>
+    <form method="get" action="/reportes" class="ui form">
+      <label for="anio" class="tenue">Año </label>
+      <select id="anio" name="anio" data-autoenviar data-ancla="dian">{{range .D.Anios}}<option value="{{.}}" {{if eq . $.D.Anio}}selected{{end}}>{{.}}</option>{{end}}</select>
+    </form>
+  </div>
+  <div class="rejilla dos">
+    <section class="tarjeta"><div class="grafica"><canvas data-grafica="dian" data-tipo="barras" data-etiqueta="Ingresado"></canvas></div></section>
+    <section class="tarjeta">
+      <div class="tabla-ancha">
+      <table class="ui compact unstackable table" data-tabla="radar-dian-{{.D.Anio}}">
+        <thead><tr><th>Cuenta</th><th class="right aligned">Movimientos</th><th class="right aligned">Total ingresado</th></tr></thead>
+        <tbody>{{range .D.DIAN}}<tr><td>{{.cuenta}}</td><td class="right aligned">{{.movimientos}}</td><td class="right aligned">{{cop .total}}</td></tr>
+        {{else}}<tr><td colspan="3" class="vacio">No hay ingresos bancarios este año.</td></tr>{{end}}</tbody>
+      </table></div>
+      <p class="nota">Incluye pagos de clientes e inversiones de socios. No incluye los cruces de retoma, porque no son dinero que entre al banco.</p>
+    </section>
+  </div>
+  <script type="application/json" id="series">{"dian": [{{range $i, $f := .D.DIAN}}{{if $i}},{{end}}{"mes": {{$f.cuenta}}, "total": {{f $f.total}}}{{end}}]}</script>
+</div>
+
+<div class="ui tab" data-tab="roi">
+  <section class="tarjeta">
+    <h3>Rentabilidad por origen del dinero</h3>
+    <div class="tabla-ancha">
+    <table class="ui compact unstackable table" data-tabla="roi-por-inversor">
+      <thead><tr><th>Bolsillo (socio)</th><th class="right aligned">Equipos vendidos</th><th class="right aligned">Costo invertido</th><th class="right aligned">Venta generada</th><th class="right aligned">Ganancia</th><th class="right aligned">ROI</th></tr></thead>
+      <tbody>{{range .D.ROI}}<tr><td>{{.Bolsillo}}</td><td class="right aligned">{{.Equipos}}</td><td class="right aligned">{{cop .Costo}}</td><td class="right aligned">{{cop .Venta}}</td><td class="right aligned {{if neg .Ganancia}}mal{{end}}">{{cop .Ganancia}}</td><td class="right aligned">{{pct1 .ROI}}</td></tr>
+      {{else}}<tr><td colspan="6" class="vacio">Aún no hay equipos vendidos marcados por bolsillo.</td></tr>{{end}}</tbody>
+    </table></div>
+    <p class="nota">Cuando una venta incluye varios equipos, su precio se reparte entre ellos según el costo de cada uno.</p>
+  </section>
+</div>
+
+<div class="ui tab" data-tab="libro">
+  <section class="tarjeta">
+    <h3>Movimientos de caja</h3>
+    <div class="tabla-ancha">
+    <table class="ui compact unstackable table" data-tabla="libro-diario">
+      <thead><tr><th>Fecha</th><th>Tipo</th><th>Categoría</th><th>Detalle</th><th class="right aligned">Ingreso</th><th class="right aligned">Egreso</th><th class="right aligned" data-sin-orden>Saldo acumulado</th></tr></thead>
+      <tbody>{{range .D.Libro}}<tr><td>{{if .SinFecha}}Sin fecha{{else}}{{fecha .Fecha}}{{end}}</td><td><span class="{{if eq .Tipo "Ingreso"}}bien{{else}}mal{{end}}">{{.Tipo}}</span></td><td>{{.Categoria}}</td><td>{{.Detalle}}</td><td class="right aligned">{{cop .Ingreso}}</td><td class="right aligned">{{cop .Egreso}}</td><td class="right aligned">{{cop .Saldo}}</td></tr>
+      {{else}}<tr><td colspan="7" class="vacio">Aún no hay movimientos.</td></tr>{{end}}</tbody>
+    </table></div>
+    <p class="nota">El saldo acumulado parte de cero y no incluye el capital inicial. Si ordenas por otra columna, el saldo deja de leerse en secuencia.</p>
+  </section>
+</div>
+{{end}}
+{{define "scripts"}}
+<script src="/static/vendor/chartjs/chart.umd.min.js"></script>
+<script src="/static/js/paginas.js?v={{.Version}}"></script>
+{{end}}

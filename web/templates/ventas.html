@@ -1,0 +1,73 @@
+{{define "contenido"}}
+{{$o := .D.Op}}
+<section class="tarjeta">
+  <form class="ui form" id="form-venta" data-api="/api/ventas" data-manual>
+    <div class="field">
+      <label>Modalidad de la venta</label>
+      <div class="ui four item stackable menu modalidades" role="radiogroup">
+        <a class="item active" data-modalidad="financiado" role="radio">Crédito propio</a>
+        <a class="item" data-modalidad="separe" role="radio">Plan Separé</a>
+        <a class="item" data-modalidad="contado" role="radio">Contado</a>
+        <a class="item" data-modalidad="fondeo_externo" role="radio">Venta de cartera a fondo</a>
+      </div>
+      <input type="hidden" name="tipo" value="financiado">
+    </div>
+    <div class="two fields">
+      <div class="field"><label>Cliente</label>
+        <select name="id_cliente" class="ui search dropdown" data-tipo="numero" required><option value="">Buscar cliente…</option>
+        {{range $o.Clientes}}<option value="{{.id_cliente}}">{{.documento}} - {{.nombre_completo}}</option>{{end}}</select>
+        <span class="ayuda">¿No aparece? <a href="/clientes#nuevo">Créalo primero</a>.</span></div>
+      <div class="field"><label>Equipos que se lleva</label>
+        <select name="imeis" class="ui search dropdown" multiple id="venta-equipos"><option value="">Selecciona uno o varios…</option>
+        {{range $o.Equipos}}<option value="{{.imei}}" data-precio="{{f .precio_venta_contado}}">{{.marca}} {{.modelo}} {{.color}} ({{.imei}}) · {{cop .precio_venta_contado}}</option>{{end}}</select></div>
+    </div>
+    <div class="three fields">
+      <div class="field"><label>Fecha de la venta</label><input type="date" name="fecha_venta" value="{{.Hoy}}" max="{{.Hoy}}" required></div>
+      <div class="field" data-solo="financiado separe fondeo_externo"><label>Fecha de la primera cuota</label><input type="date" name="fecha_primera_cuota" required></div>
+      <div class="field"><label>Valor total de la factura</label><input type="text" inputmode="numeric" class="dinero" name="precio" placeholder="$0" required></div>
+    </div>
+    <div class="three fields" data-solo="financiado separe fondeo_externo contado">
+      <div class="field"><label>Equipo recibido como retoma (opcional)</label>
+        <select name="imei_retoma" class="ui search dropdown"><option value="">Sin retoma</option>
+        {{range $o.Retomas}}<option value="{{.imei}}">{{.marca}} {{.modelo}} ({{.imei}}) · vale {{cop .costo_adquisicion}}</option>{{end}}</select>
+        <span class="ayuda">Debe estar ingresado en inventario como Retoma. Cada retoma sirve para una sola venta.</span></div>
+      <div class="field" data-solo="financiado separe fondeo_externo"><label>Abono inicial en dinero</label><input type="text" inputmode="numeric" class="dinero" name="abono_efectivo" placeholder="$0"></div>
+      <div class="field" data-solo="financiado fondeo_externo"><label>Plazo en meses</label><input type="number" name="plazo" min="1" max="72" value="6" data-tipo="numero"></div>
+    </div>
+    <div class="three fields">
+      <div class="field" data-solo="financiado fondeo_externo"><label>Tasa de interés mensual</label>
+        <select name="tasa" data-tipo="numero">{{range .D.Tasas}}<option value="{{.}}" {{if eq . 3.0}}selected{{end}}>{{.}}%</option>{{end}}</select></div>
+      <div class="field" data-solo="separe"><label>Número de cuotas del Plan Separé</label><input type="number" id="separe-n" min="1" max="72" value="3"></div>
+      <div class="field"><label>Comisión del vendedor</label><input type="text" inputmode="numeric" class="dinero" name="comision" placeholder="$0"></div>
+      <div class="field"><label>Vendedor</label>
+        <input type="text" name="vendedor_nuevo" list="lista-vendedores" maxlength="120" placeholder="Nombre del vendedor" autocomplete="off">
+        <datalist id="lista-vendedores">{{range $o.Vendedores}}<option value="{{.}}">{{end}}</datalist>
+        <span class="ayuda">Obligatorio si hay comisión.</span></div>
+    </div>
+    <div id="separe-cuotas" class="oculto" data-solo="separe">
+      <h4>Cuotas pactadas</h4>
+      <p class="tenue">Deben sumar exactamente el valor a financiar. Puedes cambiar valores y fechas.</p>
+      <table class="ui compact unstackable table"><thead><tr><th>Cuota</th><th>Valor</th><th>Fecha</th></tr></thead><tbody></tbody></table>
+    </div>
+    {{template "cuenta" $o.Cuentas}}
+
+    <div class="resumen-calculo" id="resumen-venta">
+      <dl class="lineas">
+        <div><dt>Valor de la retoma</dt><dd data-v="valor_retoma">$0</dd></div>
+        <div><dt>Abono total</dt><dd data-v="abono_total">$0</dd></div>
+        <div><dt>Valor a financiar</dt><dd data-v="financiado">$0</dd></div>
+        <div data-solo="financiado fondeo_externo"><dt>Cuota mensual</dt><dd data-v="cuota">$0</dd></div>
+        <div data-solo="financiado fondeo_externo"><dt>Intereses del crédito</dt><dd data-v="interes_total">$0</dd></div>
+        <div data-solo="financiado fondeo_externo"><dt>Valor final que paga el cliente</dt><dd data-v="valor_final">$0</dd></div>
+        <div class="total"><dt>Dinero que entra hoy a la caja</dt><dd data-v="dinero_a_caja_hoy">$0</dd></div>
+      </dl>
+      <p class="nota" data-solo="fondeo_externo">En la venta de cartera el fondo le paga a DaTo el valor completo hoy. Las cuotas que después pague el cliente son del fondo y se controlan en Socios y fondo externo.</p>
+    </div>
+    <div class="acciones">
+      <button class="ui primary large button" type="submit">Registrar venta</button>
+      <span class="tenue" id="estado-cotizacion"></span>
+    </div>
+  </form>
+</section>
+{{end}}
+{{define "scripts"}}<script src="/static/js/paginas.js?v={{.Version}}"></script>{{end}}

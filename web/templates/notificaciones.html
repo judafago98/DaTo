@@ -1,0 +1,31 @@
+{{define "contenido"}}
+<section class="tarjeta">
+  {{if .D.Creditos}}
+  <div class="ui form"><div class="field"><label>Cliente</label>
+    <select class="ui search dropdown" id="credito-notificar"><option value="">Seleccionar cliente…</option>
+    {{range .D.Creditos}}<option value="{{.ID}}">{{.Cliente}} (crédito #{{.ID}}){{if not .Notificado}} · sin notificar{{end}}</option>{{end}}</select></div></div>
+  {{if not .D.Llave.Visible}}<div class="ui info message">Todavía no hay una llave de pago configurada, así que el mensaje no la incluye. {{if .Usuario.Admin}}<a href="/configuracion#llave">Configúrala aquí</a>.{{else}}Pídele a un administrador que la configure.{{end}}</div>{{end}}
+  <div id="detalle-notificar" class="oculto">
+    <div class="ui positive message oculto" data-si="notificado"><b>Cliente notificado.</b> Activado por <span data-c="notificado_por"></span> el <span data-c="notificado_fecha"></span>. <i data-c="notificado_nota"></i></div>
+    <div class="ui negative message oculto" data-no="notificado"><b>Sin notificar.</b> El cliente no ha recibido las instrucciones ni el enlace del portal.</div>
+    <div class="rejilla dos">
+      <div>
+        <div class="ui form"><div class="field"><label>Mensaje para enviar por WhatsApp</label><textarea class="mensaje" id="mensaje-wa" readonly></textarea></div></div>
+        <div class="acciones"><button type="button" class="ui primary button" data-copiar="#mensaje-wa"><i class="copy outline icon"></i>Copiar mensaje</button></div>
+        <form class="ui form oculto" data-api="/api/notificaciones" data-no="notificado" id="form-notificado">
+          <input type="hidden" name="id_credito" data-tipo="numero">
+          <h4>Marcar como notificado</h4>
+          <div class="two fields">
+            <div class="field"><label>¿Cuándo se le notificó?</label><input type="date" name="fecha" value="{{.Hoy}}" max="{{.Hoy}}" required></div>
+            <div class="field"><label>Apunte breve (opcional)</label><input type="text" name="nota" maxlength="255" placeholder="Ej: se envió por WhatsApp"></div>
+          </div>
+          <button class="ui button" type="submit">Marcar notificado</button>
+        </form>
+      </div>
+      <div><h3>Estado del crédito</h3><div class="tabla-ancha" data-plan></div></div>
+    </div>
+  </div>
+  {{else}}<p class="tenue">No hay créditos activos para enviar notificaciones.</p>{{end}}
+</section>
+{{end}}
+{{define "scripts"}}<script src="/static/js/paginas.js?v={{.Version}}"></script>{{end}}

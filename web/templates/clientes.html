@@ -1,0 +1,32 @@
+{{define "contenido"}}
+<div class="ui secondary pointing menu pestanas">
+  <a class="item active" data-tab="directorio">Directorio</a>
+  <a class="item" data-tab="nuevo">Nuevo cliente</a>
+</div>
+<div class="ui tab active" data-tab="directorio">
+  <section class="tarjeta">
+    <p class="tenue">Haz clic en un cliente para ver su hoja de vida y editar sus datos.</p>
+    <div class="tabla-ancha">
+    <table class="ui compact unstackable table" data-tabla="clientes">
+      <thead><tr><th>Cédula</th><th>Nombre</th><th>Teléfono</th><th>Estado</th><th>Ciudad</th><th>Dirección</th><th>Barrio</th><th>Correo</th><th>Empresa</th><th class="right aligned">Total pagado</th><th>Registro</th></tr></thead>
+      <tbody>
+      {{range .D.Clientes}}<tr class="fila-enlace" data-href="/clientes/{{.id_cliente}}">
+        <td>{{.documento}}</td><td><a href="/clientes/{{.id_cliente}}">{{.nombre_completo}}</a></td><td>{{na .telefono}}</td>
+        <td>{{if pos .activos}}<span class="etiqueta azul">Con deuda activa</span>{{else}}<span class="etiqueta">Sin créditos</span>{{end}}</td>
+        <td>{{na .ciudad}}</td><td>{{na .direccion}}</td><td>{{na .barrio}}</td><td>{{na .correo}}</td><td>{{na .empresa}}</td>
+        <td class="right aligned">{{cop .ltv}}</td><td>{{fecha .fecha_registro}}</td>
+      </tr>{{else}}<tr><td colspan="11" class="vacio">No hay clientes registrados.</td></tr>{{end}}
+      </tbody>
+    </table>
+    </div>
+  </section>
+</div>
+<div class="ui tab" data-tab="nuevo">
+  <section class="tarjeta">
+    <form class="ui form" data-api="/api/clientes" data-exito="/clientes/{id}">
+      {{template "campos-cliente" (mapa "Ciudades" .D.Ciudades "C" nil)}}
+      <button class="ui primary button" type="submit">Guardar nuevo cliente</button>
+    </form>
+  </section>
+</div>
+{{end}}

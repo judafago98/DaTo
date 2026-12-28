@@ -1,0 +1,53 @@
+{{define "contenido"}}
+<div class="ui secondary pointing menu pestanas">
+  <a class="item active" data-tab="cuotas">Simular cuotas</a>
+  <a class="item" data-tab="paz">Liquidación paz y salvo</a>
+</div>
+<div class="ui tab active" data-tab="cuotas">
+  <section class="tarjeta">
+    <form class="ui form" id="simulador" data-api="/api/simular" data-manual>
+      <div class="inline field">
+        <div class="ui toggle checkbox"><input type="checkbox" id="vista-cliente"><label for="vista-cliente">Vista para mostrar al cliente (oculta la tasa)</label></div>
+      </div>
+      <div class="two fields">
+        <div class="field"><label>Valor del producto</label><input type="text" inputmode="numeric" class="dinero" name="precio" placeholder="$0"></div>
+        <div class="field"><label>Abono inicial</label><input type="text" inputmode="numeric" class="dinero" name="abono" placeholder="$0"></div>
+      </div>
+      <div class="two fields">
+        <div class="field"><label>Meses a financiar</label><input type="number" name="plazo" min="1" max="72" value="6" data-tipo="numero"></div>
+        <div class="field" id="campo-tasa"><label>Tasa de interés mensual</label>
+          <select name="tasa" data-tipo="numero">{{range .D.Tasas}}<option value="{{.}}" {{if eq . 3.0}}selected{{end}}>{{.}}%</option>{{end}}</select>
+        </div>
+      </div>
+    </form>
+    <div class="resumen-calculo oculto" id="resultado-simulador">
+      <div class="cifra"><span>Cuota mensual proyectada</span><strong data-r="cuota_texto"></strong></div>
+      <dl class="lineas" id="detalle-simulador">
+        <div><dt>Valor a financiar</dt><dd data-r="capital_texto"></dd></div>
+        <div><dt>Total a pagar en cuotas</dt><dd data-r="total_texto"></dd></div>
+        <div><dt>Intereses</dt><dd data-r="interes_texto"></dd></div>
+      </dl>
+    </div>
+    <div class="ui info message oculto" id="simulador-cubre">El abono cubre el total del equipo.</div>
+  </section>
+</div>
+<div class="ui tab" data-tab="paz">
+  <section class="tarjeta">
+    {{if .D.Creditos}}
+    <div class="ui form"><div class="field"><label>Cliente</label>
+      <select class="ui search dropdown" id="credito-paz">
+        <option value="">Buscar cliente…</option>
+        {{range .D.Creditos}}<option value="{{.ID}}">{{.Documento}} | {{.Cliente}} ({{.Equipos}})</option>{{end}}
+      </select></div></div>
+    <div id="detalle-paz" class="oculto">
+      <div class="resumen-calculo centrado">
+        <div class="cifra"><span>Valor total (paz y salvo hoy)</span><strong data-c="paz_y_salvo_texto"></strong>
+        <small>Saldo a capital (<span data-c="saldo_texto"></span>) más el interés de este mes (<span data-c="interes_mes_texto"></span>)</small></div>
+      </div>
+      <div class="tabla-ancha" data-plan></div>
+    </div>
+    {{else}}<p class="tenue">No hay créditos activos pendientes.</p>{{end}}
+  </section>
+</div>
+{{end}}
+{{define "scripts"}}<script src="/static/js/paginas.js?v={{.Version}}"></script>{{end}}
