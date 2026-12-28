@@ -1,0 +1,39 @@
+{{define "contenido"}}
+<section class="tarjeta">
+  {{if .D.Creditos}}
+  <form class="ui form" id="form-pago" data-api="/api/pagos" data-manual>
+    <div class="field"><label>Cliente que paga</label>
+      <select name="id_credito" class="ui search dropdown" id="credito-caja" data-tipo="numero" data-preseleccion="{{.D.Preseleccion}}" required>
+        <option value="">Buscar por nombre, cédula o equipo…</option>
+        {{range .D.Creditos}}<option value="{{.ID}}">{{.Cliente}} ({{.Documento}}) · {{.Equipos}} · Crédito #{{.ID}}</option>{{end}}
+      </select></div>
+
+    <div id="detalle-caja" class="oculto">
+      <div class="ui info message oculto" data-si="fondo_externo">Este crédito se vendió al fondo externo. El pago se registra, pero no suma a la caja de DaTo: queda pendiente de entregar al fondo.</div>
+      <div class="ui negative message oculto" data-si="en_mora">Este cliente está en mora: lleva <b data-c="dias_mora"></b> días con una cuota vencida.</div>
+      <div class="rejilla">
+        <div class="cifra"><span>Cuota a cobrar</span><strong data-c="cuota_visual_texto"></strong><small>Día de pago: <span data-c="dia_pago"></span></small></div>
+        <div class="cifra"><span>Saldo a capital</span><strong data-c="saldo_texto"></strong><small>Quedan <span data-c="cuotas_restantes"></span> cuotas</small></div>
+        <div class="cifra"><span>Paz y salvo hoy</span><strong data-c="paz_y_salvo_texto"></strong><small>Es lo máximo que se puede recibir</small></div>
+      </div>
+      <div class="three fields">
+        <div class="field"><label>Dinero recibido</label><input type="text" inputmode="numeric" class="dinero" name="monto" placeholder="$0" required>
+          <span class="ayuda"><a href="#" id="usar-cuota">Usar la cuota</a> · <a href="#" id="usar-paz">Usar el paz y salvo</a></span></div>
+        <div class="field"><label>Fecha en que el cliente pagó</label><input type="date" name="fecha" value="{{.Hoy}}" max="{{.Hoy}}" required></div>
+        <div class="field"><label>Tipo de pago</label>
+          <select name="tipo">
+            <option value="cuota">Pago de cuota mensual</option>
+            <option value="abono_reduce_cuota">Abono extra: baja el valor de la cuota</option>
+            <option value="abono_reduce_tiempo">Abono extra: reduce el tiempo del crédito</option>
+          </select></div>
+      </div>
+      {{template "cuenta" .D.Cuentas}}
+      <button class="ui primary large button" type="submit">Registrar pago</button>
+      <h3>Plan de pagos</h3>
+      <div class="tabla-ancha" data-plan></div>
+    </div>
+  </form>
+  {{else}}<p class="tenue">No hay créditos activos para recibir pagos.</p>{{end}}
+</section>
+{{end}}
+{{define "scripts"}}<script src="/static/js/paginas.js?v={{.Version}}"></script>{{end}}

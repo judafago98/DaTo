@@ -1,0 +1,101 @@
+{{define "contenido"}}
+<header class="barra-portal">
+  <img src="/static/img/hexagono.webp" alt="DaTo" width="40" height="40">
+  <b>DaTo</b>
+  <form method="post" action="/salir">
+    <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+    <button class="ui basic small button" type="submit">Salir</button>
+  </form>
+</header>
+<main class="portal">
+  <h1>¡Hola, {{primero (.D.Cliente.nombre_completo)}}!</h1>
+  {{if not .D.Creditos}}
+    <div class="tarjeta exito centrado">
+      <i class="huge check circle outline icon"></i>
+      <h2>Estás a paz y salvo con DaTo</h2>
+      <p class="tenue">No tienes productos activos en este momento. ¡Gracias por tu confianza!</p>
+    </div>
+  {{else}}
+    <p class="tenue grande">Este es el resumen de tus productos activos con nosotros.</p>
+    {{if gt (len .D.Creditos) 1}}
+    <div class="tarjeta suave">
+      <b>Tienes varios productos activos.</b> Elige cuál quieres consultar:
+      <div class="selector-creditos">
+        {{range .D.Creditos}}<a class="ui {{if eq .ID $.D.Credito.ID}}primary{{else}}basic{{end}} button" href="/portal?credito={{.ID}}">{{.Equipos}} <small>#{{.ID}}</small></a>{{end}}
+      </div>
+    </div>
+    {{end}}
+    {{with .D.Credito}}
+    <section class="tarjeta">
+      <h2 class="titulo-equipo"><i class="mobile alternate icon"></i>{{.Equipos}}</h2>
+
+      <div class="pagos-grandes">
+        <div class="caja-pago {{if .UltimaCuota}}final{{end}}">
+          <span>{{if .UltimaCuota}}¡Última cuota!{{else}}Cuota mensual actual{{end}}</span>
+          <strong>{{cop .CuotaVisual}}</strong>
+          <small>Fecha límite: día {{.DiaDePago}} de cada mes</small>
+        </div>
+        <div class="caja-pago">
+          <span>Saldo pendiente a capital</span>
+          <strong>{{cop .Saldo}}</strong>
+        </div>
+        <div class="caja-pago">
+          <span>Pago total para liquidar hoy</span>
+          <strong>{{cop .PazYSalvo}}</strong>
+        </div>
+      </div>
+
+      {{if $.D.Llave.Visible}}
+      <div class="llave">
+        <div>
+          <span>Para pagar, usa esta llave</span>
+          <strong id="llave-pago">{{$.D.Llave.Llave}}</strong>
+          {{if $.D.Llave.Titular}}<small>A nombre de {{$.D.Llave.Titular}}</small>{{end}}
+          {{if $.D.Llave.Nota}}<small>{{$.D.Llave.Nota}}</small>{{end}}
+        </div>
+        <button type="button" class="ui primary button" data-copiar="#llave-pago"><i class="copy outline icon"></i>Copiar llave</button>
+      </div>
+      {{end}}
+
+      <div class="bloque">
+        <h3>Estado actual</h3>
+        <dl class="datos">
+          <div><dt>Altura del crédito</dt><dd>{{.CuotasPagadas}} / {{.PlazoProyectado}}</dd></div>
+          <div><dt>Cuotas pendientes</dt><dd>{{.CuotasRestantes}}</dd></div>
+          <div><dt>Proyección</dt><dd>{{if lt .PlazoProyectado .Plazo}}<span class="bien">¡Redujiste tu plazo a {{.PlazoProyectado}} meses!</span>{{else if gt .PlazoProyectado .Plazo}}Proyección a {{.PlazoProyectado}} meses{{else}}Mantiene los {{.Plazo}} meses{{end}}</dd></div>
+          <div><dt>Último pago</dt><dd>{{if .UltimoPago}}{{cop .UltimoPago.Monto}} <small>({{fecha .UltimoPago.Fecha}})</small>{{else}}$0 <small>(N/A)</small>{{end}}</dd></div>
+        </dl>
+      </div>
+
+      <div class="bloque">
+        <h3>Condiciones iniciales del contrato</h3>
+        <dl class="datos">
+          <div><dt>Valor total de la venta</dt><dd>{{cop .PrecioVenta}}</dd></div>
+          <div><dt>Crédito financiado</dt><dd>{{cop .Financiado}}</dd></div>
+          <div><dt>Fecha de desembolso</dt><dd>{{fecha .FechaInicio}}</dd></div>
+          <div><dt>Plazo pactado</dt><dd>{{.Plazo}} meses</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="tarjeta">
+      <h3>Plan de pagos</h3>
+      <div class="tabla-ancha">{{template "plan" .Plan}}</div>
+    </section>
+
+    <section class="tarjeta">
+      <h3>Historial de tus pagos</h3>
+      {{$pagos := .PagosVisiblesCliente}}
+      {{if $pagos}}
+      <div class="tabla-ancha">
+      <table class="ui compact unstackable table">
+        <thead><tr><th>Fecha</th><th>Concepto</th><th class="right aligned">Valor</th><th>Atendido por</th></tr></thead>
+        <tbody>{{range $pagos}}<tr><td>{{fecha .Fecha}}</td><td>{{.Tipo}}</td><td class="right aligned">{{cop .Monto}}</td><td>{{.Cajero}}</td></tr>{{end}}</tbody>
+      </table>
+      </div>
+      {{else}}<p class="tenue">Aún no tienes pagos registrados en este contrato.</p>{{end}}
+    </section>
+    {{end}}
+  {{end}}
+</main>
+{{end}}

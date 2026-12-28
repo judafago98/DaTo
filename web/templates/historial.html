@@ -1,0 +1,79 @@
+{{define "contenido"}}
+<div class="ui secondary pointing menu pestanas">
+  <a class="item active" data-tab="contratos">Todos los contratos</a>
+  <a class="item" data-tab="anular">Anular errores</a>
+  <a class="item" data-tab="anulados">Lo anulado</a>
+  <a class="item" data-tab="auditoria">Registro de actividad</a>
+</div>
+
+<div class="ui tab active" data-tab="contratos">
+  <section class="tarjeta"><div class="tabla-ancha">
+    <table class="ui compact unstackable table" data-tabla="contratos">
+      <thead><tr><th>#</th><th>Fecha</th><th>Cliente</th><th>Equipo</th><th>Estado</th><th>Propietario</th><th class="right aligned">Costo real</th><th class="right aligned">Precio de venta</th><th class="right aligned">Recaudado</th><th class="right aligned">Deuda en calle</th><th class="right aligned">Comisión</th><th class="right aligned">Ganancia real</th><th>Registrado por</th></tr></thead>
+      <tbody>{{range .D.Contratos}}<tr class="{{if pos .anulado}}anulado{{end}}">
+        <td>{{.id_credito}}</td><td>{{fecha .fecha_inicio}}</td><td>{{.cliente}}</td><td>{{.equipo}}</td>
+        <td class="sin-tachar"><span class="estado {{.estado}}">{{.estado}}</span></td><td>{{.propietario}}</td>
+        <td class="right aligned">{{cop .costo}}</td><td class="right aligned">{{cop .precio_venta}}</td><td class="right aligned">{{cop .recaudado}}</td>
+        <td class="right aligned">{{if pos .anulado}}$0{{else}}{{cop .deuda}}{{end}}</td><td class="right aligned">{{cop .valor_comision}}</td>
+        <td class="right aligned {{if neg .ganancia_real}}mal{{else}}bien{{end}}">{{if pos .anulado}}—{{else}}{{cop .ganancia_real}}{{end}}</td><td>{{.usuario}}</td>
+      </tr>{{else}}<tr><td colspan="13" class="vacio">No hay contratos registrados.</td></tr>{{end}}</tbody>
+    </table></div></section>
+</div>
+
+<div class="ui tab" data-tab="anular">
+  <div class="ui info message">Nada se borra: lo anulado queda guardado con el motivo, la fecha y quién lo hizo, y la caja vuelve exactamente al valor que tenía.</div>
+  <div class="rejilla dos">
+    <section class="tarjeta">
+      <h3>Anular un pago de cuota</h3>
+      <form class="ui form" data-api="/api/anular/pago" data-confirma="El pago quedará anulado y su valor saldrá de la caja. ¿Continuar?" data-confirma-titulo="Anular pago">
+        <div class="field"><label>Pago</label>
+          <select name="id" class="ui search dropdown" data-tipo="numero" required><option value="">Selecciona el pago…</option>
+          {{range .D.Pagos}}<option value="{{.id_pago}}">[{{fecha .fecha_pago}}] {{.nombre_completo}} · {{cop .monto_recibido}} · crédito #{{.id_credito}}</option>{{end}}</select>
+          <span class="ayuda">Aparecen los últimos 100 pagos de cuotas. Los abonos iniciales, contados y retomas hacen parte de la venta: para deshacerlos se anula la venta.</span></div>
+        <div class="field"><label>Motivo</label><input type="text" name="motivo" maxlength="255" minlength="5" required placeholder="Ej: se registró dos veces"></div>
+        <button class="ui negative button" type="submit">Anular pago</button>
+      </form>
+    </section>
+    <section class="tarjeta">
+      <h3>Anular una venta</h3>
+      <form class="ui form" data-api="/api/anular/venta" data-confirma="La venta quedará anulada, sus pagos saldrán de la caja y los equipos volverán a bodega. ¿Continuar?" data-confirma-titulo="Anular venta">
+        <div class="field"><label>Venta</label>
+          <select name="id" class="ui search dropdown" data-tipo="numero" required><option value="">Selecciona la venta…</option>
+          {{range .D.Ventas}}<option value="{{.id_credito}}">[Crédito {{.id_credito}}] {{.nombre_completo}} · {{cop .precio_venta}} · {{fecha .fecha_inicio}}</option>{{end}}</select></div>
+        <div class="field"><label>Motivo</label><input type="text" name="motivo" maxlength="255" minlength="5" required placeholder="Ej: el cliente desistió"></div>
+        <button class="ui negative button" type="submit">Anular venta y recuperar equipos</button>
+      </form>
+    </section>
+    <section class="tarjeta">
+      <h3>Retirar un equipo de bodega</h3>
+      <form class="ui form" data-api="/api/anular/equipo" data-confirma="El equipo saldrá de la bodega y su costo volverá al bolsillo con que se compró. ¿Continuar?" data-confirma-titulo="Retirar equipo">
+        <div class="field"><label>Equipo</label>
+          <select name="imei" class="ui search dropdown" required><option value="">Selecciona el equipo…</option>
+          {{range .D.Bodega.Equipos}}<option value="{{.imei}}">{{.marca}} {{.modelo}} ({{.imei}}) · {{cop .costo_adquisicion}}</option>{{end}}</select></div>
+        <div class="field"><label>Motivo</label><input type="text" name="motivo" maxlength="255" minlength="5" required placeholder="Ej: se ingresó por error"></div>
+        <button class="ui negative button" type="submit">Retirar y devolver el dinero</button>
+      </form>
+    </section>
+  </div>
+</div>
+
+<div class="ui tab" data-tab="anulados">
+  <section class="tarjeta"><div class="tabla-ancha">
+    <table class="ui compact unstackable table" data-tabla="anulaciones">
+      <thead><tr><th>Fecha</th><th>Tipo</th><th>Número</th><th>Cliente o equipo</th><th class="right aligned">Valor</th><th>Motivo</th><th>Anulado por</th></tr></thead>
+      <tbody>{{range .D.Anulaciones}}<tr><td>{{fechaHora .anulado_en}}</td><td>{{.tipo}}</td><td>{{if pos .numero}}{{.numero}}{{end}}</td><td>{{.cliente}}</td><td class="right aligned">{{cop .valor}}</td><td>{{.motivo}}</td><td>{{.usuario}}</td></tr>
+      {{else}}<tr><td colspan="7" class="vacio">No se ha anulado nada.</td></tr>{{end}}</tbody>
+    </table></div></section>
+</div>
+
+<div class="ui tab" data-tab="auditoria">
+  <section class="tarjeta">
+    <p class="tenue">Últimos 300 movimientos, con la dirección IP desde donde se hicieron.</p>
+    <div class="tabla-ancha">
+    <table class="ui compact unstackable table" data-tabla="auditoria">
+      <thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Acción</th><th>Detalle</th><th>Dirección IP</th></tr></thead>
+      <tbody>{{range .D.Auditoria}}<tr><td>{{fechaHora .fecha_hora}}</td><td>{{.usuario}}</td><td>{{.accion}}</td><td>{{.detalle}}</td><td>{{.ip_address}}</td></tr>
+      {{else}}<tr><td colspan="5" class="vacio">Aún no hay registros.</td></tr>{{end}}</tbody>
+    </table></div></section>
+</div>
+{{end}}

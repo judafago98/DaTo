@@ -1,0 +1,10 @@
+{{define "contenido"}}
+<main class="centro">
+  <div class="tarjeta aviso-error">
+    <img src="/static/img/hexagono.webp" alt="" width="64" height="64">
+    <h1>{{.D.Mensaje}}</h1>
+    <p class="tenue">Código {{.D.Estado}}</p>
+    <a class="ui primary button" href="/">Volver al inicio</a>
+  </div>
+</main>
+{{end}}

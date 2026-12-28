@@ -1,0 +1,91 @@
+{{define "contenido"}}
+{{$s := .D.Socios}}{{$f := .D.Fondo}}
+<div class="ui secondary pointing menu pestanas">
+  <a class="item active" data-tab="resumen">Deudas a socios</a>
+  <a class="item" data-tab="fondeo">Registrar inversión</a>
+  <a class="item" data-tab="pagar">Pagarle a un socio</a>
+  <a class="item" data-tab="fondo">Fondo externo</a>
+</div>
+<div class="ui tab active" data-tab="resumen">
+  <div class="rejilla">
+    <section class="tarjeta"><div class="cifra"><span>Suma de los bolsillos</span><strong>{{cop $s.SumaBolsillos}}</strong><small>La cifra oficial de caja está en el Panel.</small></div></section>
+    <section class="tarjeta"><div class="cifra"><span>Deuda total con socios</span><strong>{{cop $s.DeudaTotal}}</strong></div></section>
+  </div>
+  <section class="tarjeta"><div class="tabla-ancha">
+    <table class="ui compact unstackable table" data-tabla="socios">
+      <thead><tr><th>Socio</th><th class="right aligned">Plata prestada a DaTo</th><th class="right aligned">Retorno acordado</th><th class="right aligned">Deuda actual</th><th>Fecha</th></tr></thead>
+      <tbody>{{range $s.Deudas}}<tr><td>{{.prestamista}}</td><td class="right aligned">{{cop .monto_prestado}}</td><td class="right aligned">{{cop .monto_total_pagar}}</td><td class="right aligned">{{cop .saldo_pendiente}}</td><td>{{fecha .fecha_prestamo}}</td></tr>
+      {{else}}<tr><td colspan="5" class="vacio">No hay dinero de socios registrado.</td></tr>{{end}}</tbody>
+    </table></div></section>
+</div>
+<div class="ui tab" data-tab="fondeo">
+  <section class="tarjeta">
+    <form class="ui form" data-api="/api/socios/fondeo">
+      <div class="field"><label>Nombre del socio o inversor</label><input type="text" name="prestamista" maxlength="120" required placeholder="Ej: Fondo Suárez"></div>
+      <div class="three fields">
+        <div class="field"><label>Dinero invertido</label><input type="text" inputmode="numeric" class="dinero" name="invertido" placeholder="$0" required></div>
+        <div class="field"><label>Total a devolver (capital más ganancia)</label><input type="text" inputmode="numeric" class="dinero" name="retorno" placeholder="$0" required></div>
+        <div class="field"><label>Fecha en que ingresó la inversión</label><input type="date" name="fecha" value="{{.Hoy}}" max="{{.Hoy}}" required></div>
+      </div>
+      {{template "cuenta" .D.Cuentas}}
+      <button class="ui primary button" type="submit">Guardar inversión y crear bolsillo</button>
+    </form>
+  </section>
+</div>
+<div class="ui tab" data-tab="pagar">
+  <section class="tarjeta">
+    <form class="ui form" data-api="/api/socios/pago" data-confirma="El total saldrá de la caja general. ¿Registrar el pago al socio?" data-confirma-titulo="Pago a socio">
+      <div class="field"><label>Socio</label>
+        <select name="id_deuda" data-tipo="numero" required><option value="">Selecciona…</option>
+        {{range $s.Deudas}}{{if pos .saldo_pendiente}}<option value="{{.id_deuda}}">{{.prestamista}} (le debemos {{cop .saldo_pendiente}})</option>{{end}}{{end}}</select></div>
+      <div class="ui info message">Divide el pago: la ganancia del inversor queda registrada como gasto en los reportes.</div>
+      <div class="three fields">
+        <div class="field"><label>Devolución de capital</label><input type="text" inputmode="numeric" class="dinero" name="capital" placeholder="$0"></div>
+        <div class="field"><label>Rendimiento o ganancia del socio</label><input type="text" inputmode="numeric" class="dinero" name="rendimiento" placeholder="$0"></div>
+        <div class="field"><label>Fecha del pago</label><input type="date" name="fecha" value="{{.Hoy}}" max="{{.Hoy}}" required></div>
+      </div>
+      <button class="ui primary button" type="submit">Registrar pago a socio</button>
+    </form>
+  </section>
+</div>
+<div class="ui tab" data-tab="fondo">
+  <div class="rejilla">
+    <section class="tarjeta"><div class="cifra"><span>Recibido de clientes del fondo</span><strong>{{cop $f.Recibido}}</strong><small>Cuotas de créditos vendidos al fondo.</small></div></section>
+    <section class="tarjeta"><div class="cifra"><span>Entregado al fondo</span><strong>{{cop $f.Entregado}}</strong></div></section>
+    <section class="tarjeta"><div class="cifra {{if pos $f.Pendiente}}negativa{{end}}"><span>Por entregar al fondo</span><strong>{{cop $f.Pendiente}}</strong><small>Este dinero no es de DaTo ni cuenta en la caja oficial.</small></div></section>
+  </div>
+  <div class="rejilla dos">
+    <section class="tarjeta">
+      <h3>Registrar una entrega al fondo</h3>
+      <form class="ui form" data-api="/api/fondo/entrega">
+        <div class="two fields">
+          <div class="field"><label>Valor entregado</label><input type="text" inputmode="numeric" class="dinero" name="monto" placeholder="$0" required></div>
+          <div class="field"><label>Fecha</label><input type="date" name="fecha" value="{{.Hoy}}" max="{{.Hoy}}" required></div>
+        </div>
+        <div class="field"><label>Nota (opcional)</label><input type="text" name="nota" maxlength="255" placeholder="Ej: transferencia de las cuotas de julio"></div>
+        <button class="ui primary button" type="submit">Registrar entrega</button>
+      </form>
+      <p class="nota">Si ya le habías entregado dinero antes de usar esta versión, registra una sola entrega con el total para cuadrar la historia.</p>
+    </section>
+    <section class="tarjeta">
+      <h3>Entregas registradas</h3>
+      <div class="tabla-ancha">
+      <table class="ui compact unstackable table">
+        <thead><tr><th>Fecha</th><th class="right aligned">Valor</th><th>Nota</th><th>Registró</th><th></th></tr></thead>
+        <tbody>{{range $f.Entregas}}<tr><td>{{fecha .fecha_entrega}}</td><td class="right aligned">{{cop .monto}}</td><td>{{.nota}}</td><td>{{.usuario}}</td>
+          <td><form data-api="/api/fondo/entrega/anular" data-confirma="¿Anular esta entrega?" data-confirma-titulo="Anular entrega"><input type="hidden" name="id" value="{{.id_entrega}}" data-tipo="numero"><button class="ui mini basic button" type="submit">Anular</button></form></td></tr>
+        {{else}}<tr><td colspan="5" class="vacio">Aún no hay entregas.</td></tr>{{end}}</tbody>
+      </table></div>
+    </section>
+  </div>
+  <section class="tarjeta">
+    <h3>Créditos vendidos al fondo</h3>
+    <div class="tabla-ancha">
+    <table class="ui compact unstackable table" data-tabla="creditos-fondo">
+      <thead><tr><th>#</th><th>Cliente</th><th>Estado</th><th>Venta</th><th class="right aligned">Cuota</th><th class="right aligned">Recibido en cuotas</th><th>Último pago</th></tr></thead>
+      <tbody>{{range $f.Creditos}}<tr><td>{{.id_credito}}</td><td>{{.nombre_completo}}</td><td><span class="estado {{.estado}}">{{.estado}}</span></td><td>{{fecha .fecha_inicio}}</td><td class="right aligned">{{cop .valor_cuota}}</td><td class="right aligned">{{cop .recibido}}</td><td>{{fecha .ultimo_pago}}</td></tr>
+      {{else}}<tr><td colspan="7" class="vacio">No se han vendido créditos al fondo.</td></tr>{{end}}</tbody>
+    </table></div>
+  </section>
+</div>
+{{end}}

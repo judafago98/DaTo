@@ -1,0 +1,105 @@
+{{define "contenido"}}
+<div class="ui secondary pointing menu pestanas">
+  <a class="item active" data-tab="disponibles">Equipos disponibles</a>
+  <a class="item" data-tab="ingresar">Ingresar nuevos</a>
+  <a class="item" data-tab="historial">Historial de ventas</a>
+  <a class="item" data-tab="analitica">Analítica de rotación</a>
+</div>
+
+<div class="ui tab active" data-tab="disponibles">
+  <div class="rejilla">
+    <section class="tarjeta"><div class="cifra"><span>Productos en bodega</span><strong>{{len .D.Bodega.Equipos}}</strong></div></section>
+    <section class="tarjeta"><div class="cifra"><span>Dinero invertido en stock</span><strong>{{cop .D.Bodega.Invertido}}</strong></div></section>
+    <section class="tarjeta"><div class="cifra"><span>Proyección de venta sugerida</span><strong>{{cop .D.Bodega.Proyeccion}}</strong></div></section>
+  </div>
+  <section class="tarjeta">
+    <div class="tabla-ancha">
+    <table class="ui compact unstackable table" data-tabla="inventario-disponible">
+      <thead><tr><th>Serial / IMEI</th><th>Condición</th><th>Categoría</th><th>Marca</th><th>Modelo</th><th>Color</th><th>Fondeado por</th><th class="right aligned">Costo</th><th class="right aligned">Precio sugerido</th></tr></thead>
+      <tbody>
+      {{range .D.Bodega.Equipos}}<tr>
+        <td>{{.imei}}</td><td><span class="etiqueta {{if eq .tipo_ingreso "Nuevo"}}verde{{else if eq .tipo_ingreso "Usado"}}azul{{end}}">{{.tipo_ingreso}}</span></td>
+        <td>{{.categoria}}</td><td>{{.marca}}</td><td>{{.modelo}}</td><td>{{.color}}</td><td>{{.nombre_bolsa}}</td>
+        <td class="right aligned">{{cop .costo_adquisicion}}</td><td class="right aligned">{{if pos .precio_venta_contado}}{{cop .precio_venta_contado}}{{else}}N/A{{end}}</td>
+      </tr>{{else}}<tr><td colspan="9" class="vacio">La bodega está vacía.</td></tr>{{end}}
+      </tbody>
+    </table>
+    </div>
+  </section>
+</div>
+
+<div class="ui tab" data-tab="ingresar">
+  <section class="tarjeta">
+    <form class="ui form" data-api="/api/inventario" id="form-ingreso">
+      <div class="four fields">
+        <div class="field"><label>Categoría</label>
+          <select name="categoria" id="ing-categoria" required><option value="">Selecciona…</option>{{range .D.Categorias}}<option>{{.}}</option>{{end}}</select></div>
+        <div class="field"><label>Marca</label><input type="text" name="marca" id="ing-marca" list="lista-marcas" maxlength="80" required autocomplete="off"><datalist id="lista-marcas"></datalist></div>
+        <div class="field"><label>Modelo</label><input type="text" name="modelo" id="ing-modelo" list="lista-modelos" maxlength="120" required autocomplete="off"><datalist id="lista-modelos"></datalist></div>
+        <div class="field"><label>Capacidad (opcional)</label><input type="text" name="capacidad" list="lista-capacidades" maxlength="28" autocomplete="off"><datalist id="lista-capacidades"></datalist>
+          <span class="ayuda">Se agrega al final del modelo.</span></div>
+      </div>
+      <h4>Datos de la compra o ingreso</h4>
+      <div class="four fields">
+        <div class="field"><label>Cantidad</label><input type="number" name="cantidad" min="1" max="200" value="1" data-tipo="numero" required></div>
+        <div class="field"><label>Color</label><input type="text" name="color" maxlength="60"></div>
+        <div class="field"><label>IMEI o serial</label><input type="text" name="imei" maxlength="64"><span class="ayuda">Déjalo en blanco si es un lote: el sistema asigna un código.</span></div>
+        <div class="field"><label>Estado del equipo</label><select name="condicion" required>{{range .D.Condiciones}}<option>{{.}}</option>{{end}}</select></div>
+      </div>
+      <h4>Proveedor</h4>
+      <div class="four fields">
+        <div class="field"><label>Tienda, proveedor o cliente de la retoma</label><input type="text" name="proveedor" maxlength="150"></div>
+        <div class="field"><label>NIT o cédula</label><input type="text" name="nit" maxlength="40"></div>
+        <div class="field"><label>Celular</label><input type="text" name="celular" maxlength="30"></div>
+        <div class="field"><label>Factura de compra</label><input type="text" name="factura" maxlength="80"></div>
+      </div>
+      <div class="three fields">
+        <div class="field"><label>¿Con la plata de quién se compró?</label>
+          <select name="id_bolsa" data-tipo="numero" required><option value="">Selecciona el bolsillo…</option>
+          {{range .D.Bolsillos}}<option value="{{.ID}}">{{.Nombre}} (disponible {{cop .Saldo}})</option>{{end}}</select></div>
+        <div class="field"><label>Costo de compra o valor de retoma (por unidad)</label><input type="text" inputmode="numeric" class="dinero" name="costo" placeholder="$0"></div>
+        <div class="field"><label>Precio sugerido de venta</label><input type="text" inputmode="numeric" class="dinero" name="precio_venta" placeholder="$0"></div>
+      </div>
+      <button class="ui primary button" type="submit">Guardar en inventario</button>
+    </form>
+  </section>
+  <script type="application/json" id="sugerencias">{{.D.Sugerencias}}</script>
+  <script type="application/json" id="capacidades">{{.D.Capacidades}}</script>
+</div>
+
+<div class="ui tab" data-tab="historial">
+  <section class="tarjeta">
+    <div class="tabla-ancha">
+    <table class="ui compact unstackable table" data-tabla="inventario-historial">
+      <thead><tr><th>Serial / IMEI</th><th>Equipo</th><th class="right aligned">Costo real</th><th class="right aligned">Precio de venta</th><th>Estado</th><th>Cliente</th></tr></thead>
+      <tbody>
+      {{range .D.Historial}}<tr><td>{{.imei}}</td><td>{{.equipo}}</td><td class="right aligned">{{cop .costo_adquisicion}}</td><td class="right aligned">{{if pos .precio_venta}}{{cop .precio_venta}}{{else}}N/A{{end}}</td><td><span class="estado {{.estado}}">{{.estado}}</span></td><td>{{.cliente}}</td></tr>
+      {{else}}<tr><td colspan="6" class="vacio">Registro vacío.</td></tr>{{end}}
+      </tbody>
+    </table>
+    </div>
+  </section>
+</div>
+
+<div class="ui tab" data-tab="analitica">
+  <div class="rejilla dos">
+    <section class="tarjeta">
+      <h3>Rendimiento por categoría</h3>
+      <p class="tenue">Qué líneas de producto se mueven y dónde está detenido el capital.</p>
+      <div class="tabla-ancha">
+      <table class="ui compact unstackable table" data-tabla="inventario-analitica">
+        <thead><tr><th>Categoría</th><th class="right aligned">En stock</th><th class="right aligned">Capital detenido</th><th class="right aligned">Vendidas</th><th class="right aligned">Ingreso potencial</th></tr></thead>
+        <tbody>{{range .D.Analitica}}<tr><td>{{.categoria}}</td><td class="right aligned">{{.en_stock}}</td><td class="right aligned">{{cop .capital_detenido}}</td><td class="right aligned">{{.vendidas}}</td><td class="right aligned">{{cop .ingreso_potencial}}</td></tr>
+        {{else}}<tr><td colspan="5" class="vacio">Aún no hay datos. Carga inventario y registra ventas.</td></tr>{{end}}</tbody>
+      </table>
+      </div>
+    </section>
+    <section class="tarjeta"><h3>Capital detenido por categoría</h3><div class="grafica"><canvas data-grafica="analitica" data-tipo="barras" data-etiqueta="Capital detenido"></canvas></div></section>
+  </div>
+  <script type="application/json" id="series">{"analitica": [{{range $i, $f := .D.Analitica}}{{if $i}},{{end}}{"mes": {{$f.categoria}}, "total": {{f $f.capital_detenido}}}{{end}}]}</script>
+</div>
+{{end}}
+{{define "scripts"}}
+<script src="/static/vendor/chartjs/chart.umd.min.js"></script>
+<script src="/static/js/paginas.js?v={{.Version}}"></script>
+{{end}}

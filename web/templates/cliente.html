@@ -1,0 +1,47 @@
+{{define "contenido"}}
+{{$c := .D.Cliente}}
+<p><a href="/clientes"><i class="arrow left icon"></i>Volver al directorio</a></p>
+<section class="tarjeta">
+  <h2>{{$c.nombre_completo}}</h2>
+  <p><span class="etiqueta azul">C.C. {{$c.documento}}</span>
+  {{if .D.Creditos}}<span class="etiqueta azul">Con deuda activa</span>{{else}}<span class="etiqueta">Sin créditos activos</span>{{end}}</p>
+  <div class="rejilla">
+    <div class="cifra"><span>Contacto</span><small>{{na $c.telefono}} · {{na $c.correo}}</small><small>{{na $c.direccion}} ({{na $c.barrio}}), {{na $c.ciudad}}</small></div>
+    <div class="cifra"><span>Cliente desde</span><strong>{{fecha $c.fecha_registro}}</strong></div>
+    <div class="cifra"><span>Total pagado (valor histórico)</span><strong>{{cop .D.LTV}}</strong></div>
+  </div>
+</section>
+
+{{if .D.Creditos}}
+<section class="tarjeta">
+  <h3>Créditos activos</h3>
+  <div class="tabla-ancha">
+  <table class="ui compact unstackable table">
+    <thead><tr><th>#</th><th>Equipo</th><th class="right aligned">Cuota</th><th class="right aligned">Saldo a capital</th><th class="right aligned">Paz y salvo hoy</th><th>Cuotas</th><th>Mora</th><th></th></tr></thead>
+    <tbody>{{range .D.Creditos}}<tr><td>{{.ID}}</td><td>{{.Equipos}}</td><td class="right aligned">{{cop .CuotaVisual}}</td><td class="right aligned">{{cop .Saldo}}</td><td class="right aligned">{{cop .PazYSalvo}}</td><td>{{.CuotasPagadas}} / {{.PlazoProyectado}}</td>
+      <td>{{if .Mora.EnMora}}<span class="etiqueta roja">{{.Mora.Dias}} días</span>{{else}}<span class="etiqueta verde">Al día</span>{{end}}</td>
+      <td>{{if $.Usuario.Puede "pagos"}}<a class="ui mini basic button" href="/caja?credito={{.ID}}">Recibir pago</a>{{end}}</td></tr>{{end}}</tbody>
+  </table>
+  </div>
+</section>
+{{end}}
+
+<section class="tarjeta">
+  <h3>Historial de transacciones</h3>
+  <div class="tabla-ancha">
+  <table class="ui compact unstackable table" data-tabla="cliente-{{$c.documento}}">
+    <thead><tr><th>Fecha</th><th class="right aligned">Valor pagado</th><th>Concepto</th><th>Crédito</th><th>Cuenta destino</th><th>Atendido por</th></tr></thead>
+    <tbody>{{range .D.Pagos}}<tr><td>{{fecha .fecha_pago}}</td><td class="right aligned">{{cop .monto_recibido}}</td><td>{{.tipo_pago}}</td><td>#{{.id_credito}}</td><td>{{.nombre_cuenta}}</td><td>{{.cajero}}</td></tr>
+    {{else}}<tr><td colspan="6" class="vacio">El cliente no ha realizado pagos todavía.</td></tr>{{end}}</tbody>
+  </table>
+  </div>
+</section>
+
+<section class="tarjeta">
+  <h3>Editar datos</h3>
+  <form class="ui form" data-api="/api/clientes/{{$c.id_cliente}}">
+    {{template "campos-cliente" (mapa "Ciudades" .D.Ciudades "C" $c)}}
+    <button class="ui primary button" type="submit">Actualizar datos</button>
+  </form>
+</section>
+{{end}}

@@ -1,0 +1,90 @@
+{{define "contenido"}}
+<div class="ui secondary pointing menu pestanas">
+  <a class="item active" data-tab="usuarios">Empleados</a>
+  <a class="item" data-tab="permisos">Permisos por cargo</a>
+  <a class="item" data-tab="llave">Llave de pago</a>
+</div>
+
+<div class="ui tab active" data-tab="usuarios">
+  <section class="tarjeta">
+    <div class="tabla-ancha">
+    <table class="ui compact unstackable table">
+      <thead><tr><th>Usuario</th><th>Nombre</th><th>Cargo</th><th>Estado</th><th></th></tr></thead>
+      <tbody>{{range .D.Usuarios}}<tr>
+        <td>{{.username}}</td><td>{{.nombre_completo}}</td><td>{{.rol}}</td>
+        <td>{{if pos .activo}}<span class="etiqueta verde">Activo</span>{{else}}<span class="etiqueta">Desactivado</span>{{end}}</td>
+        <td><form data-api="/api/usuarios/activo" {{if pos .activo}}data-confirma="Este usuario no podrá volver a entrar hasta que lo actives. ¿Desactivarlo?" data-confirma-titulo="Desactivar usuario"{{end}}>
+          <input type="hidden" name="id" value="{{.id_usuario}}" data-tipo="numero"><input type="hidden" name="activo" value="{{if pos .activo}}0{{else}}1{{end}}" data-tipo="booleano">
+          <button class="ui mini basic button" type="submit">{{if pos .activo}}Desactivar{{else}}Activar{{end}}</button></form></td>
+      </tr>{{end}}</tbody>
+    </table></div>
+  </section>
+  <div class="rejilla">
+    <section class="tarjeta">
+      <h3>Crear empleado</h3>
+      <form class="ui form" data-api="/api/usuarios" autocomplete="off">
+        <div class="field"><label>Usuario para entrar</label><input type="text" name="usuario" maxlength="60" required autocomplete="off"></div>
+        <div class="field"><label>Contraseña (mínimo 8 caracteres)</label><input type="password" name="clave" minlength="8" maxlength="72" required autocomplete="new-password"></div>
+        <div class="field"><label>Nombre del empleado</label><input type="text" name="nombre" maxlength="150" required></div>
+        <div class="field"><label>Cargo</label><select name="rol" required>{{range .D.Roles}}<option>{{.nombre_rol}}</option>{{end}}</select></div>
+        <button class="ui primary button" type="submit">Guardar empleado</button>
+      </form>
+    </section>
+    <section class="tarjeta">
+      <h3>Cambiar cargo</h3>
+      <form class="ui form" data-api="/api/usuarios/rol">
+        <div class="field"><label>Empleado</label><select name="id" data-tipo="numero" required><option value="">Selecciona…</option>{{range .D.Usuarios}}<option value="{{.id_usuario}}">{{.nombre_completo}} ({{.username}})</option>{{end}}</select></div>
+        <div class="field"><label>Nuevo cargo</label><select name="rol" required>{{range .D.Roles}}<option>{{.nombre_rol}}</option>{{end}}</select></div>
+        <button class="ui button" type="submit">Actualizar cargo</button>
+      </form>
+      <h3>Crear cargo</h3>
+      <form class="ui form" data-api="/api/roles">
+        <div class="field"><label>Nombre del cargo</label><input type="text" name="nombre" maxlength="60" required></div>
+        <button class="ui button" type="submit">Crear cargo</button>
+      </form>
+    </section>
+    <section class="tarjeta">
+      <h3>Cambiar contraseña</h3>
+      <form class="ui form" data-api="/api/usuarios/clave" autocomplete="off">
+        <div class="field"><label>Empleado</label><select name="id" data-tipo="numero" required><option value="">Selecciona…</option>{{range .D.Usuarios}}<option value="{{.id_usuario}}">{{.nombre_completo}} ({{.username}})</option>{{end}}</select></div>
+        <div class="field"><label>Nueva contraseña (mínimo 8 caracteres)</label><input type="password" name="clave" minlength="8" maxlength="72" required autocomplete="new-password"></div>
+        <button class="ui button" type="submit">Actualizar contraseña</button>
+      </form>
+      <p class="nota">Las contraseñas se guardan cifradas: nadie puede verlas, solo reemplazarlas.</p>
+    </section>
+  </div>
+</div>
+
+<div class="ui tab" data-tab="permisos">
+  <div class="ui info message">Los administradores entran a todo. Historial, Egresos, Socios, Reportes y esta pantalla son solo para administradores, sin importar lo que se marque aquí. El Panel principal lo ve cualquier usuario.</div>
+  <div class="rejilla">
+  {{range $rol, $mods := .D.Permisos}}
+    <section class="tarjeta">
+      <h3>{{$rol}}</h3>
+      {{if or (eq $rol "Admin") (eq $rol "Administrador")}}<p class="tenue">Tiene acceso completo.</p>{{else}}
+      <form class="ui form" data-api="/api/permisos">
+        <input type="hidden" name="rol" value="{{$rol}}">
+        {{range $mods}}{{if not .SoloAdmin}}<div class="field"><div class="ui checkbox"><input type="checkbox" name="modulos" data-tipo="lista" value="{{.ID}}" id="p-{{$rol}}-{{.ID}}" {{if .Activo}}checked{{end}}><label for="p-{{$rol}}-{{.ID}}">{{.Visible}}</label></div></div>{{end}}{{end}}
+        <button class="ui button" type="submit">Guardar permisos</button>
+      </form>{{end}}
+    </section>
+  {{end}}
+  </div>
+</div>
+
+<div class="ui tab" data-tab="llave">
+  <section class="tarjeta">
+    <h3>Llave de pago que ven los clientes</h3>
+    <p class="tenue">Aparece en el portal de cada cliente con un botón para copiarla, y en el mensaje de WhatsApp. Cámbiala aquí cada vez que cambie. Si la dejas vacía, no se muestra.</p>
+    <form class="ui form" data-api="/api/llave">
+      <div class="two fields">
+        <div class="field"><label>Llave</label><input type="text" name="llave" maxlength="120" value="{{.D.Llave.Llave}}" placeholder="Ej: @DATO123, un celular o un correo" autocomplete="off"></div>
+        <div class="field"><label>A nombre de</label><input type="text" name="titular" maxlength="120" value="{{.D.Llave.Titular}}"></div>
+      </div>
+      <div class="field"><label>Nota para el cliente (opcional)</label><input type="text" name="nota" maxlength="255" value="{{.D.Llave.Nota}}" placeholder="Ej: envía el comprobante por WhatsApp"></div>
+      <button class="ui primary button" type="submit">Guardar llave</button>
+      {{if .D.Llave.Visible}}<span class="tenue"> Última actualización: {{fechaHora .D.Llave.Actualizada}}</span>{{end}}
+    </form>
+  </section>
+</div>
+{{end}}

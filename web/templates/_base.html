@@ -1,0 +1,122 @@
+{{define "cabeza"}}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf" content="{{.CSRF}}">
+<meta name="robots" content="noindex, nofollow">
+<title>{{.Titulo}} · DaTo</title>
+<link rel="icon" href="/static/img/favicon.ico">
+<link rel="stylesheet" href="/static/vendor/semantic/semantic.min.css">
+<link rel="stylesheet" href="/static/css/app.css?v={{.Version}}">
+{{end}}
+
+{{define "pie"}}
+<div id="avisos" aria-live="polite"></div>
+<div class="ui tiny modal" id="confirmar">
+  <div class="header" data-titulo>Confirmar</div>
+  <div class="content"><p data-texto></p></div>
+  <div class="actions">
+    <button type="button" class="ui cancel button">Cancelar</button>
+    <button type="button" class="ui approve primary button" data-aceptar>Sí, continuar</button>
+  </div>
+</div>
+<script src="/static/vendor/jquery/jquery.min.js"></script>
+<script src="/static/vendor/semantic/semantic.min.js"></script>
+<script src="/static/js/app.js?v={{.Version}}"></script>
+{{end}}
+
+{{define "base"}}<!doctype html>
+<html lang="es">
+<head>{{template "cabeza" .}}</head>
+<body class="interno">
+<div class="app">
+  <aside class="lateral" id="lateral">
+    <a class="marca" href="/panel"><img src="/static/img/logo.webp" alt="DaTo, tecnología con respaldo" width="150" height="150"></a>
+    <div class="quien">
+      <b>{{.Usuario.Nombre}}</b>
+      <span>{{.Usuario.Rol}}</span>
+    </div>
+    <nav class="menu-lateral" aria-label="Módulos">
+      <a href="/panel" class="{{if eq .Modulo "inicio"}}activo{{end}}"><i class="home icon"></i>Panel principal</a>
+      {{range .Menu}}<a href="{{.Ruta}}" class="{{if eq $.Modulo .Interno}}activo{{end}}"><i class="{{.Icono}} icon"></i>{{.Visible}}</a>
+      {{end}}
+    </nav>
+    <form method="post" action="/salir" class="salir">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <button type="submit" class="ui fluid basic button"><i class="sign out icon"></i>Cerrar sesión</button>
+    </form>
+  </aside>
+  <div class="velo" id="velo"></div>
+  <main class="principal">
+    <header class="barra">
+      <button type="button" class="ui icon basic button solo-movil" id="abrir-menu" aria-label="Abrir menú"><i class="bars icon"></i></button>
+      <h1>{{.Titulo}}</h1>
+      <span class="fecha-hoy">{{.Hoy}}</span>
+    </header>
+    <div class="contenido">
+      {{template "contenido" .}}
+    </div>
+  </main>
+</div>
+{{template "pie" .}}
+{{block "scripts" .}}{{end}}
+</body>
+</html>{{end}}
+
+{{define "publico"}}<!doctype html>
+<html lang="es">
+<head>{{template "cabeza" .}}</head>
+<body class="publico">
+{{template "contenido" .}}
+{{template "pie" .}}
+{{block "scripts" .}}{{end}}
+</body>
+</html>{{end}}
+
+{{/* Tabla del plan de pagos de un crédito (lista de FilaPlan). */}}
+{{define "plan"}}
+<table class="ui compact unstackable table plan">
+  <thead><tr><th>Cuota</th><th>Vence</th><th class="right aligned">Valor</th><th>Estado</th><th>Fecha de pago</th></tr></thead>
+  <tbody>
+  {{range .}}<tr>
+    <td>{{.Cuota}}</td><td>{{.Vencimiento}}</td><td class="right aligned">{{.ValorTexto}}</td>
+    <td><span class="estado {{.Codigo}}">{{.Estado}}</span></td><td>{{.FechaPago}}</td>
+  </tr>{{else}}<tr><td colspan="5" class="vacio">Sin cuotas pendientes.</td></tr>{{end}}
+  </tbody>
+</table>
+{{end}}
+
+{{/* Campo de cuenta bancaria con opción de crear una nueva. Recibe la lista de cuentas. */}}
+{{define "cuenta"}}
+<div class="two fields">
+  <div class="field">
+    <label>¿A qué cuenta entró el dinero?</label>
+    <select name="id_cuenta" class="ui search dropdown" data-tipo="numero">
+      <option value="">Selecciona la cuenta…</option>
+      {{range .}}<option value="{{.ID}}">{{.Texto}}</option>{{end}}
+    </select>
+  </div>
+  <div class="field">
+    <label>O escribe una cuenta nueva</label>
+    <input type="text" name="cuenta_nueva" maxlength="120" placeholder="Solo si no está en la lista">
+  </div>
+</div>
+{{end}}
+
+{{/* Campos del formulario de cliente. Recibe Ciudades y C (el cliente o nil). */}}
+{{define "campos-cliente"}}
+<div class="three fields">
+  <div class="field"><label>Número de cédula</label><input type="text" name="documento" maxlength="30" required value="{{if .C}}{{.C.documento}}{{end}}"></div>
+  <div class="field"><label>Nombre completo</label><input type="text" name="nombre" maxlength="150" required value="{{if .C}}{{.C.nombre_completo}}{{end}}"></div>
+  <div class="field"><label>Celular</label><input type="text" name="telefono" maxlength="30" inputmode="tel" value="{{if .C}}{{limpio .C.telefono}}{{end}}"></div>
+</div>
+<div class="three fields">
+  <div class="field"><label>Correo electrónico</label><input type="text" name="correo" maxlength="150" inputmode="email" value="{{if .C}}{{limpio .C.correo}}{{end}}"></div>
+  <div class="field"><label>Ciudad</label><input type="text" name="ciudad" maxlength="100" list="lista-ciudades" value="{{if .C}}{{limpio .C.ciudad}}{{else}}Bogotá{{end}}">
+    <datalist id="lista-ciudades">{{range .Ciudades}}<option value="{{.}}">{{end}}</datalist></div>
+  <div class="field"><label>Barrio</label><input type="text" name="barrio" maxlength="100" value="{{if .C}}{{limpio .C.barrio}}{{end}}"></div>
+</div>
+<div class="two fields">
+  <div class="field"><label>Dirección de residencia</label><input type="text" name="direccion" maxlength="200" value="{{if .C}}{{limpio .C.direccion}}{{end}}"></div>
+  <div class="field"><label>Empresa o negocio donde trabaja</label><input type="text" name="empresa" maxlength="150" value="{{if .C}}{{limpio .C.empresa}}{{end}}"></div>
+</div>
+{{end}}

@@ -1,0 +1,20 @@
+# Secretos y configuración local: nunca se suben
+.env
+.env.*
+!.env.example
+
+# Binarios y salidas
+/bin/
+/dato
+*.exe
+/logs/
+*.log
+
+# Python (pruebas de paridad)
+__pycache__/
+*.pyc
+
+# Editor y sistema
+.DS_Store
+.idea/
+.vscode/

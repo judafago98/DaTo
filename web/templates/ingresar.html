@@ -1,0 +1,46 @@
+{{define "contenido"}}
+<main class="centro">
+  <div class="ingreso">
+    <img class="logo" src="/static/img/logo.webp" alt="DaTo, tecnología con respaldo" width="190" height="190">
+    <div class="tarjeta">
+      <div class="ui two item secondary pointing menu pestanas" data-sin-hash>
+        <a class="item {{if eq .D.Pestana "cliente"}}active{{end}}" data-tab="cliente"><i class="user icon"></i>Soy cliente</a>
+        <a class="item {{if eq .D.Pestana "equipo"}}active{{end}}" data-tab="equipo"><i class="briefcase icon"></i>Equipo DaTo</a>
+      </div>
+
+      {{if .D.Error}}<div class="ui negative message" role="alert">{{.D.Error}}</div>{{end}}
+
+      <div class="ui tab {{if eq .D.Pestana "cliente"}}active{{end}}" data-tab="cliente">
+        <h2>Bienvenido a DaTo</h2>
+        <p class="tenue">Consulta tu estado de cuenta.</p>
+        <form class="ui form" method="post" action="/portal/ingresar" autocomplete="off">
+          <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <div class="field">
+            <label for="documento">Número de documento (C.C.)</label>
+            <input id="documento" name="documento" type="text" inputmode="numeric" maxlength="30" placeholder="Ej: 123456789" required>
+          </div>
+          <button class="ui fluid primary large button" type="submit">Consultar estado de cuenta</button>
+        </form>
+      </div>
+
+      <div class="ui tab {{if eq .D.Pestana "equipo"}}active{{end}}" data-tab="equipo">
+        <h2>Acceso del equipo</h2>
+        <p class="tenue">Ingresa con tu usuario y contraseña.</p>
+        <form class="ui form" method="post" action="/ingresar">
+          <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <div class="field">
+            <label for="usuario">Usuario</label>
+            <input id="usuario" name="usuario" type="text" maxlength="60" autocomplete="username" required>
+          </div>
+          <div class="field">
+            <label for="clave">Contraseña</label>
+            <input id="clave" name="clave" type="password" maxlength="72" autocomplete="current-password" required>
+          </div>
+          <button class="ui fluid primary large button" type="submit">Iniciar sesión</button>
+        </form>
+      </div>
+    </div>
+    <p class="pie-ingreso">DaTo · Tecnología con respaldo</p>
+  </div>
+</main>
+{{end}}

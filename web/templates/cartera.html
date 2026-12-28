@@ -1,0 +1,37 @@
+{{define "fila-cartera"}}<tr>
+  <td>{{.Cliente}}</td><td>{{.Telefono}}</td><td>{{if .DiaDePago}}Día {{.DiaDePago}}{{else}}N/A{{end}}</td>
+  <td class="right aligned">{{cop .Cuota}}</td><td class="right aligned">{{cop .Saldo}}</td>
+  <td>{{if .UltimoPago}}{{fecha .UltimoPago.Fecha}}{{else}}Solo abono inicial{{end}}</td>
+  <td>{{fecha .Mora.Vencimiento}}</td>
+  <td class="right aligned" data-valor="{{.Mora.Dias}}">{{if .Mora.EnMora}}<span class="etiqueta roja">{{.Mora.Dias}} días</span>{{else}}<span class="etiqueta verde">Al día</span>{{end}}</td>
+  <td class="right aligned">{{cop .PazYSalvo}}</td>
+</tr>{{end}}
+{{define "contenido"}}
+<div class="rejilla">
+  <section class="tarjeta"><div class="cifra"><span>Créditos activos</span><strong>{{len .D.Todos}}</strong></div></section>
+  <section class="tarjeta"><div class="cifra"><span>Saldo total a capital</span><strong>{{cop .D.Saldo}}</strong></div></section>
+  <section class="tarjeta"><div class="cifra {{if .D.Mora}}negativa{{else}}positiva{{end}}"><span>En mora</span><strong>{{len .D.Mora}}</strong><small>Tienen una cuota vencida sin pagar</small></div></section>
+</div>
+<div class="ui secondary pointing menu pestanas">
+  <a class="item active" data-tab="toda">Toda la cartera activa</a>
+  <a class="item" data-tab="mora">En mora ({{len .D.Mora}})</a>
+</div>
+<div class="ui tab active" data-tab="toda">
+  <section class="tarjeta"><div class="tabla-ancha">
+    <table class="ui compact unstackable table" data-tabla="cartera">
+      <thead><tr><th>Cliente</th><th>Celular</th><th>Día de pago</th><th class="right aligned">Cuota mensual</th><th class="right aligned">Saldo capital</th><th>Último pago</th><th>Cuota más antigua sin pagar</th><th class="right aligned">Atraso</th><th class="right aligned">Paz y salvo</th></tr></thead>
+      <tbody>{{range .D.Todos}}{{template "fila-cartera" .}}{{else}}<tr><td colspan="9" class="vacio">No hay carteras activas.</td></tr>{{end}}</tbody>
+    </table></div></section>
+</div>
+<div class="ui tab" data-tab="mora">
+  <section class="tarjeta">
+    {{if .D.Mora}}<div class="ui negative message">Hay {{len .D.Mora}} cliente(s) con una cuota vencida sin pagar. El atraso se cuenta desde la fecha de esa cuota.</div>
+    <div class="tabla-ancha">
+    <table class="ui compact unstackable table" data-tabla="cartera-mora">
+      <thead><tr><th>Cliente</th><th>Celular</th><th>Día de pago</th><th class="right aligned">Cuota mensual</th><th class="right aligned">Saldo capital</th><th>Último pago</th><th>Cuota más antigua sin pagar</th><th class="right aligned">Atraso</th><th class="right aligned">Paz y salvo</th></tr></thead>
+      <tbody>{{range .D.Mora}}{{template "fila-cartera" .}}{{end}}</tbody>
+    </table></div>
+    {{else}}<div class="ui positive message">Ningún cliente tiene cuotas vencidas.</div>{{end}}
+  </section>
+</div>
+{{end}}

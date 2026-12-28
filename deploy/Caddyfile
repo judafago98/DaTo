@@ -1,0 +1,16 @@
+# /etc/caddy/Caddyfile
+# Caddy recibe el tráfico de internet, pone el certificado HTTPS (gratis y
+# automático) y le pasa las peticiones a DaTo, que solo escucha en 127.0.0.1.
+#
+# Cambia "tu-dominio.example" por el dominio real. Mientras no haya dominio se
+# puede usar un nombre gratuito que apunte a la IP del servidor.
+tu-dominio.example {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8000
+	log {
+		output file /var/log/caddy/dato.log {
+			roll_size 5mb
+			roll_keep 5
+		}
+	}
+}
