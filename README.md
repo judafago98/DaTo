@@ -97,6 +97,10 @@ Qué cubren:
    ni cambian datos existentes.
 4. Instalar `deploy/dato.service` (systemd) y `deploy/Caddyfile` (HTTPS automático).
 
+En un servidor Ubuntu de Oracle, `deploy/instalar-oracle.sh` hace los pasos 2 y 4 de una vez
+(usuario, carpetas, `.env` con las claves de sesión, systemd, Caddy y cortafuegos). No llena
+los datos de la base, no migra y no arranca DaTo: eso se hace a mano después.
+
 ### Por qué no pueden trabajar las dos al tiempo sobre la base real
 
 - Cuando alguien entra a la versión nueva, su clave se convierte a bcrypt y **ya no puede
